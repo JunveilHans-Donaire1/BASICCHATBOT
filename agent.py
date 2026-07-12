@@ -117,25 +117,31 @@ def generate_response(prompt: str, history: str = "") -> str:
         )[0].tolist()
 
     full_output = decode(generated)
-    
-    # Remove the formatted model prompt from the output
+
+    # Remove the prompt from the generated text
     if full_output.startswith(full_prompt):
         reply = full_output[len(full_prompt):].strip()
     else:
         reply = full_output.strip()
-    
-    # Keep blank lines and code blocks, but stop if generation drifts into
-    # another training entry.
-    next_topic_pos = reply.find("\nTopic:")
-    if next_topic_pos != -1:
-        reply = reply[:next_topic_pos].strip()
 
-    # Limit very long output without destroying normal code formatting.
+    # Stop at END token
+    if "<END>" in reply:
+        reply = reply.split("<END>")[0].strip()
+
+    # Remove accidental extra prompts
+    for stop in ["Question:", "Topic:", "Answer:"]:
+        pos = reply.find(stop)
+        if pos > 0:
+            reply = reply[:pos].strip()
+
+    # Remove extra blank lines
+    reply = "\n".join(line.rstrip() for line in reply.splitlines()).strip()
+
+    # Limit output length
     if len(reply) > 1200:
         reply = reply[:1200].rstrip() + "..."
 
     return clean_text(reply)
-
 # =========================
 # Intro
 # =========================
